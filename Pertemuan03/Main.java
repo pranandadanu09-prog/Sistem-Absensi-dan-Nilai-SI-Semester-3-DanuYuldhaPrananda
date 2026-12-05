@@ -1,7 +1,6 @@
 package Pertemuan03;
 
 import javax.swing.*;
-import javax.swing.border.AbstractBorder;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
@@ -9,17 +8,16 @@ import javax.swing.table.JTableHeader;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumnModel;
 import java.awt.*;
-import java.awt.geom.Area;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 import java.io.File;
 import java.net.URL;
+import java.sql.SQLException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.sql.*;
 
-public class main {
-    // Palet Warna Modern Sesuai Desain Baru
+public class Main {
     private static final Color HEADER_NAVY_DARK = new Color(10, 21, 56);
     private static final Color HEADER_INDIGO = new Color(28, 52, 125);
     private static final Color ACCENT_BLUE = new Color(37, 99, 235);
@@ -32,12 +30,10 @@ public class main {
     private static final Color TEXT_DARK = new Color(15, 23, 42);
     private static final Color BORDER_COLOR = new Color(186, 198, 214);
     private static final Color ICON_BG = new Color(235, 240, 247);
-    private static final Color TABLE_HEADER_BG = new Color(15, 27, 49);
     private static final Color ZEBRA_EVEN = Color.WHITE;
     private static final Color ZEBRA_ODD = new Color(233, 239, 246);
     private static final Color GRID_LINE = new Color(195, 205, 218);
 
-    // Tipe Ikon
     private static final int ICON_USER = 1;
     private static final int ICON_ID = 2;
     private static final int ICON_BOOK = 3;
@@ -47,7 +43,6 @@ public class main {
     private static final int ICON_REFRESH = 7;
     private static final int ICON_TRASH = 8;
 
-    // Data Mahasiswa
     private static final Map<String, String> DATA_MAHASISWA = new LinkedHashMap<>();
     static {
         DATA_MAHASISWA.put("-- Pilih Mahasiswa --", "");
@@ -69,7 +64,6 @@ public class main {
         DATA_MAHASISWA.put("Jessica Keyla Putri Susanto", "2595124020");
     }
 
-    // Data Mata Kuliah
     private static final String[] MATA_KULIAH = {
         "-- Pilih Mata Kuliah --",
         "Desain dan Manajemen Jaringan (3 SKS)",
@@ -92,7 +86,7 @@ public class main {
         } catch (Exception e) {
             e.printStackTrace();
         }
-        SwingUtilities.invokeLater(main::buildDashboard);
+        SwingUtilities.invokeLater(Main::buildDashboard);
     }
 
     private static void buildDashboard() {
@@ -103,33 +97,48 @@ public class main {
 
         JPanel mainPanel = new JPanel(new BorderLayout());
         mainPanel.setBackground(BG_LIGHT);
-
-        // Header Modern dengan Efek Geometris & Garis Emas
         mainPanel.add(createModernHeader(), BorderLayout.NORTH);
 
-        // Dashboard Content (Split side-by-side)
         JPanel contentPanel = new JPanel(new BorderLayout(22, 0));
         contentPanel.setBackground(BG_LIGHT);
         contentPanel.setBorder(new EmptyBorder(20, 22, 22, 22));
 
-        // Setup Model Tabel
         String[] columns = {"NIM", "Nama Mahasiswa", "Mata Kuliah", "Kehadiran", "Nilai Angka", "Nilai Huruf"};
         DefaultTableModel tableModel = new DefaultTableModel(columns, 0) {
             @Override
-            public boolean isCellEditable(int row, int column) { return false; }
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
         };
 
-        // Panel Kiri: Form Input (Aksen Biru di Atas Kartu)
         JPanel leftPanel = createFormPanel(frame, tableModel);
         contentPanel.add(leftPanel, BorderLayout.WEST);
 
-        // Panel Kanan: Tabel Data (Aksen Merah-Rose di Atas Kartu)
         JPanel rightPanel = createTablePanel(frame, tableModel);
         contentPanel.add(rightPanel, BorderLayout.CENTER);
 
         mainPanel.add(contentPanel, BorderLayout.CENTER);
         frame.setContentPane(mainPanel);
+
+        loadTableData(frame, tableModel);
         frame.setVisible(true);
+    }
+
+    private static void loadTableData(JFrame frame, DefaultTableModel tableModel) {
+        try {
+            List<Object[]> rows = NilaiMahasiswaDAO.findAll();
+            tableModel.setRowCount(0);
+            for (Object[] row : rows) {
+                tableModel.addRow(row);
+            }
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(
+                frame,
+                NilaiMahasiswaDAO.formatError(ex),
+                "Gagal Memuat Data",
+                JOptionPane.ERROR_MESSAGE
+            );
+        }
     }
 
     private static String konversiNilaiHuruf(int nilai) {
@@ -141,7 +150,6 @@ public class main {
     }
 
     private static JPanel createModernHeader() {
-        // Panel Header dengan Background Gradasi & Pola Geometris
         JPanel header = new JPanel(new BorderLayout()) {
             @Override
             protected void paintComponent(Graphics g) {
@@ -152,12 +160,10 @@ public class main {
                 int w = getWidth();
                 int h = getHeight();
 
-                // Gradasi Dasar Navy ke Indigo
                 GradientPaint bgGrad = new GradientPaint(0, 0, HEADER_NAVY_DARK, w, h, HEADER_INDIGO);
                 g2.setPaint(bgGrad);
                 g2.fillRect(0, 0, w, h);
 
-                // Pola Geometris Segitiga / Poligon Halus
                 g2.setColor(new Color(255, 255, 255, 12));
                 g2.fillPolygon(new int[]{w - 650, w - 420, w - 520}, new int[]{0, 0, h}, 3);
                 g2.setColor(new Color(255, 255, 255, 18));
@@ -201,7 +207,6 @@ public class main {
         JPanel container = new JPanel(new BorderLayout());
         container.add(header, BorderLayout.CENTER);
 
-        // Garis Aksen Emas Bergradasi (Glowing Gold Bar)
         JPanel goldAccent = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
@@ -260,7 +265,7 @@ public class main {
         };
 
         for (String path : paths) {
-            URL resource = main.class.getResource(path);
+            URL resource = Main.class.getResource(path);
             if (resource != null) {
                 return new ImageIcon(resource);
             }
@@ -305,7 +310,6 @@ public class main {
         JComboBox<String> comboAbsensi = createComboBox(STATUS_ABSENSI);
         JTextField textNilai = createInnerTextField();
 
-        // Auto-fill NIM
         comboNama.addActionListener(e -> {
             String selected = (String) comboNama.getSelectedItem();
             if (selected != null && DATA_MAHASISWA.containsKey(selected)) {
@@ -321,7 +325,6 @@ public class main {
 
         formContainer.add(fields, BorderLayout.CENTER);
 
-        // Tombol Simpan & Reset
         JPanel btnPanel = new JPanel(new GridLayout(1, 2, 14, 0));
         btnPanel.setOpaque(false);
         btnPanel.setBorder(new EmptyBorder(16, 0, 2, 0));
@@ -367,53 +370,37 @@ public class main {
             String kehadiran = (String) comboAbsensi.getSelectedItem();
             String nilaiHuruf = konversiNilaiHuruf(nilai);
 
-            int existingRow = -1;
-            for (int i = 0; i < tableModel.getRowCount(); i++) {
-                if (nim.equals(String.valueOf(tableModel.getValueAt(i, 0)))
-                        && matkul.equals(String.valueOf(tableModel.getValueAt(i, 2)))) {
-                    existingRow = i;
-                    break;
+            try {
+                if (NilaiMahasiswaDAO.exists(nim, matkul)) {
+                    int confirm = JOptionPane.showConfirmDialog(
+                        frame,
+                        "Data untuk mahasiswa \"" + nama + "\" pada mata kuliah\n\""
+                            + matkul + "\" sudah ada di database.\nApakah Anda ingin memperbarui data tersebut?",
+                        "Data Duplikat Ditemukan",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.QUESTION_MESSAGE
+                    );
+                    if (confirm == JOptionPane.YES_OPTION) {
+                        boolean updated = NilaiMahasiswaDAO.update(nim, nama, matkul, kehadiran, nilai, nilaiHuruf);
+                        loadTableData(frame, tableModel);
+                        if (updated) {
+                            JOptionPane.showMessageDialog(frame, "Data berhasil diperbarui di MySQL!");
+                        }
+                    }
+                    return;
                 }
-            }
 
-            if (existingRow >= 0) {
-                int confirm = JOptionPane.showConfirmDialog(
+                NilaiMahasiswaDAO.insert(nim, nama, matkul, kehadiran, nilai, nilaiHuruf);
+                loadTableData(frame, tableModel);
+                JOptionPane.showMessageDialog(frame, "Data berhasil disimpan ke MySQL!");
+            } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(
                     frame,
-                    "Data untuk mahasiswa \"" + nama + "\" pada mata kuliah\n\""
-                        + matkul + "\" sudah ada.\nApakah Anda ingin memperbarui data tersebut?",
-                    "Data Duplikat Ditemukan",
-                    JOptionPane.YES_NO_OPTION,
-                    JOptionPane.QUESTION_MESSAGE
+                    NilaiMahasiswaDAO.formatError(ex),
+                    "Error Database",
+                    JOptionPane.ERROR_MESSAGE
                 );
-                if (confirm == JOptionPane.YES_OPTION) {
-                    tableModel.setValueAt(kehadiran, existingRow, 3);
-                    tableModel.setValueAt(nilai, existingRow, 4);
-                    tableModel.setValueAt(nilaiHuruf, existingRow, 5);
-                    JOptionPane.showMessageDialog(frame, "Data berhasil diperbarui!");
-                }
-                return;
             }
-
-            
-String sql = "INSERT INTO nilai_mahasiswa (nim, nama_mahasiswa, mata_kuliah, kehadiran, nilai_angka, nilai_huruf) "
-           + "VALUES (?, ?, ?, ?, ?, ?)";
-
-try (Connection conn = KoneksiDB.getConnection();
-     PreparedStatement ps = conn.prepareStatement(sql)) {
-
-    ps.setString(1, nim);
-    ps.setString(2, nama);
-    ps.setString(3, matkul);
-    ps.setString(4, kehadiran);
-    ps.setInt(5, nilai);
-    ps.setString(6, nilaiHuruf);
-    ps.executeUpdate();
-
-    tableModel.addRow(new Object[]{nim, nama, matkul, kehadiran, nilai, nilaiHuruf});
-    JOptionPane.showMessageDialog(frame, "Data berhasil masuk ke MySQL!");
-} catch (SQLException ex) {
-    JOptionPane.showMessageDialog(frame, "Gagal menyimpan ke MySQL: " + ex.getMessage());
-}
         });
 
         btnReset.addActionListener(e -> {
@@ -465,6 +452,7 @@ try (Connection conn = KoneksiDB.getConnection();
         tableHeader.setOpaque(true);
         tableHeader.setPreferredSize(new Dimension(0, 44));
         tableHeader.setReorderingAllowed(false);
+
         TableCellRenderer headerRenderer = new DefaultTableCellRenderer() {
             {
                 setHorizontalAlignment(SwingConstants.LEFT);
@@ -524,18 +512,40 @@ try (Connection conn = KoneksiDB.getConnection();
                 return;
             }
 
+            String nim = String.valueOf(tableModel.getValueAt(selectedRow, 0));
             String nama = String.valueOf(tableModel.getValueAt(selectedRow, 1));
             String matkul = String.valueOf(tableModel.getValueAt(selectedRow, 2));
+
             int confirm = JOptionPane.showConfirmDialog(
                 frame,
                 "Yakin ingin menghapus data \"" + nama + "\" untuk mata kuliah\n\""
-                    + matkul + "\"?",
+                    + matkul + "\" dari database?",
                 "Konfirmasi Hapus",
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.WARNING_MESSAGE
             );
             if (confirm == JOptionPane.YES_OPTION) {
-                tableModel.removeRow(selectedRow);
+                try {
+                    boolean deleted = NilaiMahasiswaDAO.delete(nim, matkul);
+                    loadTableData(frame, tableModel);
+                    if (deleted) {
+                        JOptionPane.showMessageDialog(frame, "Data berhasil dihapus dari MySQL!");
+                    } else {
+                        JOptionPane.showMessageDialog(
+                            frame,
+                            "Data sudah tidak ditemukan di database.",
+                            "Informasi",
+                            JOptionPane.INFORMATION_MESSAGE
+                        );
+                    }
+                } catch (SQLException ex) {
+                    JOptionPane.showMessageDialog(
+                        frame,
+                        NilaiMahasiswaDAO.formatError(ex),
+                        "Error Hapus Data",
+                        JOptionPane.ERROR_MESSAGE
+                    );
+                }
             }
         });
 
